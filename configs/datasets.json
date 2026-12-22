@@ -1,0 +1,20 @@
+{
+  "registry_version": 1,
+  "default_dataset": "bitcoinheist",
+  "datasets": {
+    "elliptic": {
+      "display_name": "Elliptic Bitcoin Transactions",
+      "description": "Bitcoin transaction records from the Elliptic Bitcoin dataset.",
+      "metadata_path": "models/elliptic/metadata.json",
+      "model_path": "models/fraud_detection_rf.pkl",
+      "enabled": false
+    },
+    "bitcoinheist": {
+      "display_name": "BitcoinHeist Ransomware Addresses",
+      "description": "Bitcoin address behavior in 24-hour windows from the UCI BitcoinHeist dataset.",
+      "metadata_path": "models/bitcoinheist/metadata.json",
+      "model_path": "models/bitcoinheist/bitcoinheist_rf.pkl",
+      "enabled": true
+    }
+  }
+}

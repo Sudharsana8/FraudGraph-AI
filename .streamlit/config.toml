@@ -1,0 +1,14 @@
+[theme]
+base = "dark"
+primaryColor = "#d9772f"
+backgroundColor = "#0e0f0f"
+secondaryBackgroundColor = "#171818"
+textColor = "#e9e4da"
+linkColor = "#e08a3c"
+codeBackgroundColor = "#141515"
+borderColor = "#2a2a27"
+dataframeBorderColor = "#252522"
+baseRadius = "none"
+
+[client]
+toolbarMode = "minimal"

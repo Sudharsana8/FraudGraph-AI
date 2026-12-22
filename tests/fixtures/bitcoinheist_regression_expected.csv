@@ -1,0 +1,13 @@
+address,Prediction,Label,Ransomware_Probability
+115p7UMMngoj1pMvkpHijcRdfJNXj6LrLn,1,Ransomware-associated,0.7105987507365118
+12ir91LHrWN8Pdt3V9kYgosjPbiLDTu8fN,1,Ransomware-associated,0.7452996096991086
+12o6Gmr3dCgM6BDF4EVxbYaGWgeNwDmuG4,1,Ransomware-associated,0.7267119433024917
+12Pwi7pniVATZZVcoRWXiXzbkjupdFhVKq,1,Ransomware-associated,0.7914288463689538
+135TPudvDJF1a29yyKJnrqeBL9agjE9h4M,1,Ransomware-associated,0.8707977563240332
+13kxw7JBZgqBGqqraiq5KUNCop2vZhSnNV,1,Ransomware-associated,0.7225522136159952
+111K8kZAEnJg245r2cM6y9zgJGHZtJPy6,0,Not labelled as ransomware,0.4617359967367693
+112vq2Wt7Mo8RD5jCKMR2PFNxAoT17ffxD,0,Not labelled as ransomware,0.5877154040477083
+113bivxFjurkAoWEfVeJ4jawK9fQtn3yRF,0,Not labelled as ransomware,0.6429231962859923
+113jYnToJJmGiLyQZMpyCZTYSb5GXFZ4tN,0,Not labelled as ransomware,0.2047814504958469
+114LhnRzAbZPniMmdBwqQ6QMYjxYFX8Qxb,0,Not labelled as ransomware,0.1668186011764251
+114omc8xdDgEfraC3Q7bEbujc6BRy9VsVJ,0,Not labelled as ransomware,0.02872048343977768

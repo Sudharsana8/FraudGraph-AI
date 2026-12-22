@@ -1,0 +1,41 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment variables
+.env
+
+# Dataset files
+data/raw/
+data/processed/
+
+# Trained models
+# The BitcoinHeist model artifact is distributed with the repository.
+# The Elliptic model artifact and Elliptic regression fixtures are not distributed
+# (see README.md). They are ignored so local copies are not committed by accident.
+models/**/*.joblib
+models/fraud_detection_rf.pkl
+tests/fixtures/elliptic_regression.csv
+tests/fixtures/elliptic_regression_expected.csv
+!models/bitcoinheist/bitcoinheist_rf.pkl
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# System files
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

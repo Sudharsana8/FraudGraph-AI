@@ -1,0 +1,91 @@
+{
+  "dataset_id": "bitcoinheist",
+  "version": "v1",
+  "display_name": "BitcoinHeist Ransomware Addresses",
+  "description": "Bitcoin address behavior in 24-hour windows from the UCI BitcoinHeist dataset.",
+  "task_type": "binary_classification",
+  "target_name": "is_ransomware",
+  "target_description": "Derived binary target: 1 = ransomware-associated (raw label is a ransomware family), 0 = not labelled as ransomware (raw label is white).",
+  "positive_class": 1,
+  "class_labels": {
+    "1": "Ransomware-associated",
+    "0": "Not labelled as ransomware"
+  },
+  "score_column": "Ransomware_Probability",
+  "output_columns": [
+    "Prediction",
+    "Label",
+    "Ransomware_Probability"
+  ],
+  "default_threshold": 0.7012923701753254,
+  "model_path": "models/bitcoinheist/bitcoinheist_rf.pkl",
+  "preprocessor_path": null,
+  "input_mode": "model_ready",
+  "id_column": "address",
+  "optional_columns": [
+    "address",
+    "year",
+    "day",
+    "label"
+  ],
+  "feature_source": "metadata",
+  "feature_names": [
+    "length",
+    "weight",
+    "count",
+    "looped",
+    "neighbors",
+    "income"
+  ],
+  "n_features": 6,
+  "metrics": {
+    "model_type": "HistGradientBoostingClassifier",
+    "class_weight": "balanced",
+    "random_state": 42,
+    "threshold_selected_on": "validation",
+    "threshold_metric": "f1",
+    "train_years": "2011-2015",
+    "train_rows": 1837577,
+    "train_positive_rows": 22293,
+    "validation_years": "2016",
+    "validation_rows": 380631,
+    "validation_positive_rows": 15631,
+    "validation_precision": 0.084262,
+    "validation_recall": 0.172158,
+    "validation_f1": 0.113146,
+    "validation_pr_auc": 0.064538,
+    "validation_confusion_matrix": {
+      "tn": 335755,
+      "fp": 29245,
+      "fn": 12940,
+      "tp": 2691
+    },
+    "test_years": "2017-2018",
+    "test_rows": 698489,
+    "test_positive_rows": 3489,
+    "test_precision": 0.002513,
+    "test_recall": 0.034107,
+    "test_f1": 0.004681,
+    "test_pr_auc": 0.005728,
+    "test_confusion_matrix": {
+      "tn": 647769,
+      "fp": 47231,
+      "fn": 3370,
+      "tp": 119
+    },
+    "fit_duration_seconds": 26.48,
+    "total_duration_seconds": 37.812,
+    "peak_working_set_mb": 977.6
+  },
+  "limitations": [
+    "A raw label of white means not known to be ransomware, not guaranteed legitimate.",
+    "The positive class is rare: 41,413 of 2,916,697 rows (1.42%).",
+    "2018 contains only 3 ransomware-associated rows, so 2017-2018 are combined into the test split.",
+    "Some addresses appear in more than one year-based split.",
+    "Temporal drift is strong: validation PR-AUC (0.0645) is close to the 4.11% prevalence and test PR-AUC (0.0057) is close to the 0.50% prevalence.",
+    "The default threshold was selected on validation data by F1 and was not tuned on test data.",
+    "Scores are statistical risk estimates for human review, not proof of fraud."
+  ],
+  "label_notes": "Raw label white maps to 0 (Not labelled as ransomware). Any ransomware family label maps to 1 (Ransomware-associated). The model features exclude address, year, day and label.",
+  "notes": "Phase 3B baseline trained on years 2011-2015 with HistGradientBoostingClassifier (class_weight=balanced, random_state=42), threshold selected on validation (2016), test years 2017-2018 untouched during selection. Reproduce with: PYTHONDONTWRITEBYTECODE=1 .venv/Scripts/python.exe -m src.models.train_bitcoinheist. Elliptic files were not modified as part of Phase 3B."
+}

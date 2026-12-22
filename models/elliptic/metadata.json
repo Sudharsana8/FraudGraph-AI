@@ -1,0 +1,58 @@
+{
+  "dataset_id": "elliptic",
+  "version": "v1",
+  "display_name": "Elliptic Bitcoin Transactions",
+  "description": "Bitcoin transaction records from the Elliptic Bitcoin dataset.",
+  "task_type": "binary_classification",
+  "target_name": "class",
+  "target_description": "Transaction class: 1 = Illicit, 2 = Licit. Rows labelled unknown are excluded.",
+  "positive_class": 1,
+  "class_labels": {
+    "1": "Illicit",
+    "2": "Licit"
+  },
+  "score_column": "Illicit_Probability",
+  "output_columns": [
+    "Prediction",
+    "Label",
+    "Illicit_Probability"
+  ],
+  "default_threshold": 0.9,
+  "model_path": "models/fraud_detection_rf.pkl",
+  "preprocessor_path": null,
+  "input_mode": "model_ready",
+  "id_column": "txId",
+  "optional_columns": [
+    "txId",
+    "class"
+  ],
+  "feature_source": "model",
+  "feature_names": null,
+  "n_features": 166,
+  "metrics": {
+    "fit_rows": 29894,
+    "fit_steps": "1-34",
+    "val_rows": 7829,
+    "val_steps": "35-41",
+    "val_pr_auc": 0.9306,
+    "test_rows": 8841,
+    "test_steps": "42-49",
+    "test_pr_auc": 0.5534,
+    "test_accuracy_pct": 97.1,
+    "illicit_precision": 0.99,
+    "illicit_recall": 0.38,
+    "illicit_f1": 0.54,
+    "tp": 153,
+    "fp": 1,
+    "fn": 255,
+    "tn": 8432
+  },
+  "limitations": [
+    "Trained only on labelled Elliptic Bitcoin transactions from time steps 1-34.",
+    "Offline test PR-AUC is 0.5534; accuracy is dominated by the licit class.",
+    "Graph degree columns are not part of this model and are rejected as unknown columns.",
+    "Scores are statistical risk estimates for human review, not proof of fraud."
+  ],
+  "label_notes": "Class 1 means illicit and class 2 means licit. Rows with class unknown are excluded from training.",
+  "notes": "Metadata only for the optional Elliptic integration. The Elliptic model artifact (models/fraud_detection_rf.pkl) and dataset-derived fixtures are not distributed in the public repository. The metrics below are historical aggregate evaluation results from local experiments, not results from a distributed artifact. Users must independently obtain the Elliptic dataset under its applicable licence and provide a compatible local model before enabling Elliptic. This metadata contains no transaction IDs, addresses, dataset rows, or feature values."
+}
