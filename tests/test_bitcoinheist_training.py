@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from pandas.api.types import is_integer_dtype, is_string_dtype
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -19,6 +20,8 @@ from src.models.train_bitcoinheist import (
     train_model,
 )
 
+PREDICTION_COLUMNS = ["Prediction", "Label", "Ransomware_Probability"]
+
 
 def make_training_frame(seed=0, n_rows=400):
     rng = np.random.default_rng(seed)
@@ -27,6 +30,19 @@ def make_training_frame(seed=0, n_rows=400):
     labels = (rng.random(n_rows) < 1.0 / (1.0 + np.exp(-logits))).astype("int64")
     frame = pd.DataFrame(features, columns=list(FEATURE_COLUMNS))
     return frame, labels
+
+
+class RecordingEstimator:
+    def __init__(self, estimator):
+        self._estimator = estimator
+        self.classes_ = estimator.classes_
+        self.n_features_in_ = estimator.n_features_in_
+        self.feature_names_in_ = estimator.feature_names_in_
+        self.seen_columns = None
+
+    def predict_proba(self, frame):
+        self.seen_columns = list(frame.columns)
+        return self._estimator.predict_proba(frame)
 
 
 class TestBitcoinHeistTrainingHelpers(unittest.TestCase):
@@ -100,6 +116,35 @@ class TestBitcoinHeistTrainingHelpers(unittest.TestCase):
 
 
 class TestBitcoinHeistArtifactAndRegression(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fixture = pd.read_csv(
+            PROJECT_ROOT / "tests" / "fixtures" / "bitcoinheist_regression.csv"
+        )
+        cls.expected = pd.read_csv(
+            PROJECT_ROOT
+            / "tests"
+            / "fixtures"
+            / "bitcoinheist_regression_expected.csv"
+        )
+        cls.bundle = load_registry().get_bundle("bitcoinheist")
+        cls.model = cls.bundle.load_estimator()
+
+    def assert_matches_expected(self, result, expected=None):
+        expected = self.expected if expected is None else expected
+        self.assertEqual(list(result.columns), PREDICTION_COLUMNS)
+        self.assertTrue(result.index.equals(expected.index))
+        self.assertEqual(
+            result["Prediction"].tolist(), expected["Prediction"].tolist()
+        )
+        self.assertEqual(result["Label"].tolist(), expected["Label"].tolist())
+        np.testing.assert_allclose(
+            result["Ransomware_Probability"].to_numpy(),
+            expected["Ransomware_Probability"].to_numpy(),
+            rtol=0.0,
+            atol=1e-12,
+        )
+
     def test_trained_artifact_loads_through_registry(self):
         registry = load_registry()
         bundle = registry.get_bundle("bitcoinheist")
@@ -125,31 +170,168 @@ class TestBitcoinHeistArtifactAndRegression(unittest.TestCase):
         self.assertEqual(metrics["test"]["threshold"], metrics["threshold"])
 
     def test_regression_fixture_matches_expected(self):
-        fixture = pd.read_csv(
-            PROJECT_ROOT / "tests" / "fixtures" / "bitcoinheist_regression.csv"
-        )
-        expected = pd.read_csv(
-            PROJECT_ROOT
-            / "tests"
-            / "fixtures"
-            / "bitcoinheist_regression_expected.csv"
-        )
-        bundle = load_registry().get_bundle("bitcoinheist")
-        result = predict_with_bundle(fixture, bundle)
-        self.assertEqual(
-            list(result.columns),
-            ["Prediction", "Label", "Ransomware_Probability"],
-        )
-        self.assertEqual(
-            result["Prediction"].tolist(), expected["Prediction"].tolist()
-        )
-        self.assertEqual(result["Label"].tolist(), expected["Label"].tolist())
+        result = predict_with_bundle(self.fixture, self.bundle)
+
+        self.assert_matches_expected(result)
+        self.assertTrue(is_integer_dtype(result["Prediction"].dtype))
+        self.assertTrue(is_string_dtype(result["Label"].dtype))
         self.assertTrue(
-            np.allclose(
-                result["Ransomware_Probability"].to_numpy(),
-                expected["Ransomware_Probability"].to_numpy(),
-                rtol=0.0,
-                atol=1e-12,
-            )
+            all(isinstance(value, str) for value in result["Label"].tolist())
+        )
+        self.assertEqual(
+            result["Ransomware_Probability"].dtype, np.dtype("float64")
         )
         self.assertEqual(set(result["Prediction"].tolist()), {0, 1})
+
+    def test_non_default_index_is_preserved(self):
+        frame = self.fixture.copy()
+        custom_index = pd.Index(
+            [f"fixture-{position}" for position in frame.index]
+        )
+        frame.index = custom_index
+        expected = self.expected.copy()
+        expected.index = custom_index
+
+        result = predict_with_bundle(frame, self.bundle, model=self.model)
+
+        self.assert_matches_expected(result, expected)
+
+    def test_reversed_and_shuffled_rows_follow_input_order(self):
+        orders = {
+            "reversed": list(reversed(range(len(self.fixture)))),
+            "shuffled": [7, 0, 11, 3, 5, 1, 9, 2, 10, 4, 8, 6],
+        }
+        for name, order in orders.items():
+            with self.subTest(order=name):
+                frame = self.fixture.iloc[order].copy()
+                custom_index = pd.Index(
+                    [f"fixture-row-{position}" for position in order]
+                )
+                frame.index = custom_index
+                expected = self.expected.iloc[order].copy()
+                expected.index = custom_index
+
+                result = predict_with_bundle(
+                    frame, self.bundle, model=self.model
+                )
+
+                self.assert_matches_expected(result, expected)
+
+    def test_reversed_feature_columns_reach_model_in_expected_order(self):
+        feature_order = list(reversed(FEATURE_COLUMNS))
+        optional_columns = [
+            column
+            for column in self.fixture.columns
+            if column not in FEATURE_COLUMNS
+        ]
+        reordered = self.fixture.loc[
+            :, feature_order + optional_columns
+        ].copy()
+        self.assertEqual(
+            [
+                column
+                for column in reordered.columns
+                if column in FEATURE_COLUMNS
+            ],
+            feature_order,
+        )
+        recording_model = RecordingEstimator(self.model)
+
+        result = predict_with_bundle(
+            reordered, self.bundle, model=recording_model
+        )
+
+        self.assertEqual(recording_model.seen_columns, list(FEATURE_COLUMNS))
+        self.assert_matches_expected(result)
+
+    def test_explicit_default_threshold_matches_implicit(self):
+        implicit = predict_with_bundle(
+            self.fixture, self.bundle, model=self.model
+        )
+        explicit = predict_with_bundle(
+            self.fixture,
+            self.bundle,
+            model=self.model,
+            threshold=self.bundle.default_threshold,
+        )
+
+        pd.testing.assert_frame_equal(implicit, explicit)
+
+    def test_custom_threshold_produces_expected_predictions(self):
+        result = predict_with_bundle(
+            self.fixture, self.bundle, model=self.model, threshold=0.75
+        )
+
+        self.assertEqual(list(result.columns), PREDICTION_COLUMNS)
+        self.assertTrue(result.index.equals(self.fixture.index))
+        np.testing.assert_allclose(
+            result["Ransomware_Probability"].to_numpy(),
+            self.expected["Ransomware_Probability"].to_numpy(),
+            rtol=0.0,
+            atol=1e-12,
+        )
+        expected_predictions = [0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0]
+        expected_labels = [
+            "Ransomware-associated"
+            if prediction == 1
+            else "Not labelled as ransomware"
+            for prediction in expected_predictions
+        ]
+        self.assertEqual(
+            result["Prediction"].tolist(), expected_predictions
+        )
+        self.assertEqual(result["Label"].tolist(), expected_labels)
+
+    def test_probability_equal_to_threshold_is_classified_positive(self):
+        baseline = predict_with_bundle(
+            self.fixture, self.bundle, model=self.model
+        )
+        boundary_index = 1
+        threshold = float(
+            baseline.loc[boundary_index, "Ransomware_Probability"]
+        )
+        self.assertAlmostEqual(
+            threshold,
+            float(
+                self.expected.loc[
+                    boundary_index, "Ransomware_Probability"
+                ]
+            ),
+            places=12,
+        )
+
+        result = predict_with_bundle(
+            self.fixture,
+            self.bundle,
+            model=self.model,
+            threshold=threshold,
+        )
+
+        self.assertEqual(
+            result["Prediction"].tolist(),
+            [0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+        )
+        self.assertEqual(
+            result.loc[boundary_index, "Label"], "Ransomware-associated"
+        )
+        expected_predictions = np.where(
+            baseline["Ransomware_Probability"].to_numpy() >= threshold,
+            1,
+            0,
+        )
+        np.testing.assert_array_equal(
+            result["Prediction"].to_numpy(), expected_predictions
+        )
+
+    def test_feature_only_input_matches_full_input(self):
+        full = predict_with_bundle(
+            self.fixture, self.bundle, model=self.model
+        )
+        feature_only = self.fixture.loc[:, list(FEATURE_COLUMNS)].copy()
+
+        result = predict_with_bundle(
+            feature_only, self.bundle, model=self.model
+        )
+
+        pd.testing.assert_frame_equal(result, full)
+        self.assert_matches_expected(result)
